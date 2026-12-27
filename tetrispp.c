@@ -182,16 +182,17 @@ static int check_collision(void)
     return 0;
 }
 
-static void rotate_piece(int clockwise) {
+static void rotate_piece(int clockwise)
+{
     for (int i = 1; i < cur_piece.num_blocks; i++) {
         if (clockwise) {
-            signed char tmp = cur_piece.blocks[i].dy;
-            cur_piece.blocks[i].dy = cur_piece.blocks[i].dx;
-            cur_piece.blocks[i].dx = (signed char)(-tmp);
-        } else {
             signed char tmp = cur_piece.blocks[i].dx;
             cur_piece.blocks[i].dx = cur_piece.blocks[i].dy;
             cur_piece.blocks[i].dy = (signed char)(-tmp);
+        } else {
+            signed char tmp = cur_piece.blocks[i].dy;
+            cur_piece.blocks[i].dy = cur_piece.blocks[i].dx;
+            cur_piece.blocks[i].dx = (signed char)(-tmp);
         }
     }
 }
@@ -342,24 +343,25 @@ static void clear_completed_lines(void)
 static Command poll_command(void)
 {
     KeyCode key;
-    unsigned char code;
-
     if (!read_key_nonblock(&key)) {
         return 0;
     }
+    switch (KeyCode_to_uint(key)) {
+        case '7': case TP_KEY_HOME:
+        case '4': case TP_KEY_LEFT:  return CMD_LEFT;
 
-    code = (key.ascii != 0) ? key.ascii : key.scancode;
+        case '8': case TP_KEY_UP:
+        case '5': case TP_KEY_NUM5:  return CMD_ROTATE_CCW;
 
-    switch (code) {
-        case '7': case 0x47: return CMD_LEFT; /* Left (Num7 / Home) */
-        case '8': case 0x48: return CMD_ROTATE_CW; /* Rotate CW (Num8 / Up) */
-        case '9': case 0x49: return CMD_RIGHT; /* Right (Num9 / PgUp) */
-        case '0': case 0x52: return CMD_ROTATE_CCW; /* Rotate CCW (Num0 / Ins) */
-        case ' ':            return CMD_HARD_DROP; /* Hard Drop (Space) */
-        case '6': case 0x4D: return CMD_LEVEL_INC; /* Level + (Num6 / Right) */
-        case '2': case 0x50: return CMD_LEVEL_DEC; /* Level - (Num2 / Down) */
-        case '1': case 0x4F: return CMD_TOGGLE_SOUND; /* Toggle Sound (Num1 / End) */
-        case 0x1B:           return CMD_QUIT; /* Quit (Esc) */
+        case '9': case TP_KEY_PGUP:
+        case '6': case TP_KEY_RIGHT: return CMD_RIGHT;
+
+        case '0': case TP_KEY_INS:   return CMD_ROTATE_CW;
+        case TP_KEY_SPACE:           return CMD_HARD_DROP;
+        case '3': case TP_KEY_PGDN:  return CMD_LEVEL_INC;
+        case '2': case TP_KEY_DOWN:  return CMD_LEVEL_DEC;
+        case '1': case TP_KEY_END:   return CMD_TOGGLE_SOUND;
+        case TP_KEY_ESC:             return CMD_QUIT;
         case 's': case 'S':
             while (!read_key_nonblock(&key)) {
                 tp_delay(10);

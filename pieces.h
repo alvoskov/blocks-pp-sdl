@@ -17,7 +17,10 @@ typedef struct {
     signed char dy;
 } Point;
 
-
+/**
+ * @brief Predefined information about the TETRIS++ piece like shape, color,
+ * spawn probability, scoring.
+ */
 typedef struct {
     unsigned char num_blocks;    ///< Number of blocks in the pieces
     unsigned char ch;            ///< Used symbol (usually ch_block / ch_shade_med)
@@ -28,12 +31,19 @@ typedef struct {
     Point blocks[MAX_BLOCKS];    ///< Offsets of each block
 } PieceDef;
 
+/**
+ * @brief Dynamically changed information about pieces: statistics and
+ * weighted piece table used for spawning.
+ */
 typedef struct {
     unsigned short stat_count[NUM_PIECES]; ///< Number of pieces spawned
     unsigned char piece_bag[256]; ///< Weighted piece table
     int piece_bag_size; ///< Actual number of elements in the piece bag
 } PiecesState;
 
+/**
+ * @brief The predefined pieces used by TETRIS++.
+ */
 extern const PieceDef pieces[NUM_PIECES];
 
 

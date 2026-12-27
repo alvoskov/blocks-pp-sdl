@@ -10,6 +10,19 @@ feature: if it is launched with any command line argument(s) then it uses MIK
 encoding instead of CP866 that allows to correctly show pseudographical symbols
 on old Bulgarian computers such as Pravetz-16.
 
+The source code can be divided into four parts:
+
+- video.c, video.h, runtime.c, runtime.h: harness/interfaces written by
+  A.L. Voskov, spreaded under The Unlicense license.
+- fonts.c, fonts.h: based on fonts from kbd.
+- intro.c, intro.h, pieces.c, pieces.h, tetrispp.c are C99 modules that
+  reproduce the logic of the original `new_game.exe` (by Radoslav Getov).
+  They were written by A.L. Voskov, but are heavily based on the disassembled
+  game (LLM-assisted reconstruction of the game logic in C99 programming
+  language), so licensing status is not fully clear.
+- textcode folder: textcode library source code, written by Thomas Foster,
+  modified by A.L. Voskov, spreaded under MIT license.
+
 ## Used libraries
 
 The remastered version of TETRIS++ doesn't rely on existing consoles/terminals
@@ -20,6 +33,20 @@ console it uses [textmode](https://github.com/teefoss/textmode) library and
 The textmode library was modified during remastering.
 
 ## Game controls
+
+Controls implemented in the remastered version:
+
+- Left:            Num7 / Home or Num4 / Left
+- Rotate CCW:      Num8 / Up or Num5
+- Right:           Num9 / PgUp or Num6 / Right
+- Rotate CW:       Rotate CW (Num0 / Ins)
+- Hard Drop:       Space
+- Level +:         Num3 / PgDn
+- Level -:         Level - (Num2 / Down)
+- Toggle sound:    Num1 / End
+- Quit:            ESC
+- Pause:           's'/'S'
+
 
 Controls used in the original `new_game.exe`:
 

@@ -26,6 +26,31 @@ typedef struct {
     unsigned char scancode;
 } KeyCode;
 
+
+static inline unsigned int KeyCode_to_uint(KeyCode obj)
+{
+    if (obj.ascii == 0) {
+        return (obj.scancode << 8) | obj.ascii;
+    } else {
+        return obj.ascii;
+    }
+}
+
+enum {
+    TP_KEY_HOME  = 0x4700,
+    TP_KEY_UP    = 0x4800,
+    TP_KEY_PGUP  = 0x4900,
+    TP_KEY_LEFT  = 0x4B00,
+    TP_KEY_NUM5  = 0x4C00,
+    TP_KEY_RIGHT = 0x4D00,
+    TP_KEY_END   = 0x4F00,
+    TP_KEY_DOWN  = 0x5000,
+    TP_KEY_PGDN  = 0x5100,
+    TP_KEY_INS   = 0x5200,
+    TP_KEY_ESC   = 0x1B,
+    TP_KEY_SPACE = 0x20
+};
+
 enum {
     ch_space       = 0x20,
     ch_corner_bl   = 0xC8,
