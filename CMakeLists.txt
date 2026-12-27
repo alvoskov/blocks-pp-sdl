@@ -4,7 +4,8 @@ project(tetrispp LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-find_package(SDL2 REQUIRED)
+find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2-static SDL2main)
+# find_package(SDL2 REQUIRED)
 
 # ============================================================================
 # The game source code
@@ -36,9 +37,12 @@ target_include_directories(textmode PUBLIC
 )
 
 target_link_libraries(textmode PUBLIC
-    ${SDL2_LIBRARIES}
+    SDL2::SDL2main 
+    SDL2::SDL2-static
     m
 )
+#    ${SDL2_LIBRARIES}
+
 
 add_executable(tetrispp
     ${TETRISPP_CORE_SOURCES}
