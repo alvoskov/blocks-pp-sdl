@@ -24,6 +24,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
       - name: Setup Emscripten
         uses: emscripten-core/setup-emsdk@v16
         with:
@@ -43,17 +48,10 @@ jobs:
             --shell-file shell.html \
             -o dist/index.html
 
-      - name: Package Pages artifact
-        run: |
-          mkdir -p _artifact
-          tar -cvf _artifact/artifact.tar -C dist .
-
       - name: Upload Pages artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-pages-artifact@v4
         with:
-          name: github-pages
-          path: _artifact/artifact.tar
-          retention-days: 1
+          path: dist
 
   deploy:
     environment:
