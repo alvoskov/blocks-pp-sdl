@@ -746,6 +746,7 @@ int main(int argc, char **argv)
 
     video_set_mode(MODE_CO80);
     video_show_cursor();
+    video_refresh(); // Mainly for Emscripten
     video_close();
     return 0;
 }

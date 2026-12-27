@@ -104,6 +104,8 @@ void DOS_UpdateBlinkingChars(void);
 // TODO: border color?
 
 void DOS_InitScreen(const char * window_name, int console_w, int console_h, DOS_Mode text_style, int border_size);
+void DOS_ChangeMode(int console_w, int console_h, DOS_Mode mode);
+void DOS_OnWindowResized(void);
 void DOS_FreeScreen(void);
 void DOS_DrawScreen(void);
 void DOS_DrawScreenEx(void (* user_function)(void * data), void * user_data);

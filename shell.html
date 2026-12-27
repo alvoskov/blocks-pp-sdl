@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>TETRIS++ Remastered</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ccc;
+      font-family: monospace;
+    }
+
+    #canvas-container {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      /* Отключаем браузерное сглаживание при любом масштабе */
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    #controls {
+      padding: 6px 12px;
+      font-size: 14px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+  </div>
+  <div id="controls">
+    <button id="btn-fullscreen">Fullscreen</button>
+    <span>Controls: Arrows / 7,8,9 / Space / Esc</span>
+  </div>
+
+  <script>
+    var canvas = document.getElementById('canvas');
+
+    function syncCanvasResolution() {
+      if (!canvas) return;
+      var dpr = window.devicePixelRatio || 1;
+      var rect = canvas.getBoundingClientRect();
+      var targetW = Math.round(rect.width * dpr);
+      var targetH = Math.round(rect.height * dpr);
+
+      if (targetW > 0 && targetH > 0 && (canvas.width !== targetW || canvas.height !== targetH)) {
+        // Если SDL уже инициализирован, сообщаем ему новый размер через Emscripten API
+        if (typeof Module !== 'undefined' && typeof Module.setCanvasSize === 'function') {
+          Module.setCanvasSize(targetW, targetH, false);
+        } else {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+      }
+    }
+
+    var Module = {
+      canvas: (function() {
+        canvas.addEventListener("webglcontextlost", function(e) {
+          alert('WebGL context lost. Reload the page.');
+          e.preventDefault();
+        }, false);
+        return canvas;
+      })(),
+      onRuntimeInitialized: function() {
+        syncCanvasResolution();
+        // Фокус на canvas, чтобы сразу работали клавиши
+        canvas.focus();
+      }
+    };
+
+    // Отслеживаем изменение размеров контейнера и окна (включая Fullscreen)
+    var resizeObserver = new ResizeObserver(function() {
+      syncCanvasResolution();
+    });
+    resizeObserver.observe(document.getElementById('canvas-container'));
+    window.addEventListener('resize', syncCanvasResolution);
+
+    // Отслеживаем изменение масштаба страницы (Ctrl+/Ctrl-) или перенос окна на другой монитор
+    function watchDPR() {
+      matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)').addEventListener('change', function() {
+        syncCanvasResolution();
+        watchDPR();
+      }, { once: true });
+    }
+    watchDPR();
+
+    // Кнопка Fullscreen
+    document.getElementById('btn-fullscreen').addEventListener('click', function() {
+      if (!document.fullscreenElement) {
+        canvas.requestFullscreen().catch(function(err) {
+          console.warn('Fullscreen error:', err);
+        });
+      } else {
+        document.exitFullscreen();
+      }
+      canvas.focus();
+    });
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

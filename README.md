@@ -16,4 +16,13 @@ The textmode library was modified during remastering.
 
 ## Emscripten
 
+```bash
+cd ~
+git clone https://github.com/emscripten-core/emsdk
+cd emsdk
+./emsdk install latest
+./emsdk activate latest
+source ./emsdk_env.sh
 emcc -O2 fonts.c intro.c pieces.c runtime.c tetrispp.c video.c textmode/color.c textmode/console.c textmode/font.c textmode/screen.c textmode/sound.c textmode/text.c -sUSE_SDL=2 -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sALLOW_MEMORY_GROWTH=1 --shell-file shell.html -o tetrispp.html
+python3 -m http.server 8000
+```

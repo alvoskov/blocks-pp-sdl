@@ -168,6 +168,14 @@ int tp_anykeypressed(void)
                 return 1;
             }
         }
+        if (ev.type == SDL_WINDOWEVENT) {
+            if (ev.window.event == SDL_WINDOWEVENT_EXPOSED ||
+                ev.window.event == SDL_WINDOWEVENT_RESIZED ||
+                ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                DOS_OnWindowResized();
+            }
+            continue;
+        }
     }
     return 0;
 }
@@ -210,6 +218,14 @@ int tp_readkey(void)
                     return code;
                 }
             }
+            if (ev.type == SDL_WINDOWEVENT) {
+                if (ev.window.event == SDL_WINDOWEVENT_EXPOSED ||
+                    ev.window.event == SDL_WINDOWEVENT_RESIZED ||
+                    ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                    DOS_OnWindowResized();
+                }
+                continue;
+            }
         }
         emscripten_sleep(10);
     }
@@ -233,6 +249,14 @@ int tp_readkey(void)
                 pending_scancode = sc;
                 return code;
             }
+        }
+        if (ev.type == SDL_WINDOWEVENT) {
+            if (ev.window.event == SDL_WINDOWEVENT_EXPOSED ||
+                ev.window.event == SDL_WINDOWEVENT_RESIZED ||
+                ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                DOS_OnWindowResized();
+            }
+            continue;
         }
     }
 #endif
@@ -282,13 +306,33 @@ void play_tone(unsigned short freq, unsigned short ms)
     DOS_AddSound(freq, ms);
 }
 
-
+#if 0
 void video_set_mode(VideoMode mode)
 {
     if (mode != current_vopts.mode) {
         current_vopts.mode = mode;
         DOS_FreeScreen();
         video_initscreen();
+        video_gotoxy(1, 1);
+    } else {
+        DOS_ClearScreen();
+        DOS_GotoXY(1, 1);
+    }
+}
+#endif
+
+void video_set_mode(VideoMode mode)
+{
+    if (mode != current_vopts.mode) {
+        current_vopts.mode = mode;
+        // Older variant instead of new API
+        // DOS_FreeScreen();
+        // video_initscreen();
+        if (mode == MODE_CO80) {
+            DOS_ChangeMode(80, 25, DOS_MODE80);
+        } else {
+            DOS_ChangeMode(40, 25, DOS_MODE40);
+        }
         video_gotoxy(1, 1);
     } else {
         DOS_ClearScreen();

@@ -29,6 +29,8 @@ static DOS_Screen screen;
 static bool screen_exists = false;
 extern DOS_Console * _current_page;
 
+static void UpdateRenderScaleAndConsolePosition();
+
 
 static void FreeScreen()
 {
@@ -102,8 +104,7 @@ DOS_InitScreen
     screen.window_scale = 1;
     
     SDL_Rect w = UnscaledWindowRect();
-    uint32_t flags = 0;
-    //flags |= SDL_WINDOW_ALLOW_HIGHDPI;
+    uint32_t flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
     screen.window = SDL_CreateWindow(window_name, w.x, w.y, w.w, w.h, flags);
     
     if ( screen.window == NULL ) {
@@ -147,6 +148,46 @@ int DOS_CurrentPage()
     return screen.active_page;
 }
 
+
+void DOS_ChangeMode(int console_w, int console_h, DOS_Mode mode)
+{
+    if (!screen_exists) {
+        return;
+    }
+
+    for (int i = 0; i < DOS_NUM_PAGES; i++) {
+        DOS_FreeConsole(screen.pages[i]);
+        screen.pages[i] = DOS_CreateConsole(console_w, console_h, mode);
+    }
+
+    screen.width  = console_w;
+    screen.height = console_h;
+    screen.mode   = mode;
+    screen.active_page = 0;
+    _current_page = screen.pages[0];
+
+#ifndef __EMSCRIPTEN__
+    if (!screen.fullscreen) {
+        DOS_SetScreenScale(screen.window_scale);
+    } else {
+        UpdateRenderScaleAndConsolePosition();
+    }
+#else
+    UpdateRenderScaleAndConsolePosition();
+#endif
+}
+
+
+void DOS_OnWindowResized(void)
+{
+    if (!screen_exists) {
+        return;
+    }
+    UpdateRenderScaleAndConsolePosition();
+    DOS_DrawScreen();
+}
+
+
 void DOS_DrawScreen()
 {
     DOS_SetColor(screen.renderer, screen.border_color);
@@ -185,43 +226,63 @@ void DOS_SetBorderColor(int color)
     screen.border_color = color;
 }
 
+
+/**
+ * @brief Has two versions: for emscripten (scaling with a multiplier) and for
+ * ordinary SDL2 for Windows and GNU/Linux (just resizing using SDL internal
+ * tools). It allows to prevent resizing artiefacts in emscripten resemling
+ * artefacts of JPEG format. But now emscripten can work even without such
+ * rescaling due to DOS_InitScreen flags changes.
+ */
 static void UpdateRenderScaleAndConsolePosition()
 {
-    SDL_Rect window;
-    SDL_GetWindowSize(screen.window, &window.w, &window.h);
-    
+#if 0
+    int out_w = 0, out_h = 0;
+    SDL_GetRendererOutputSize(screen.renderer, &out_w, &out_h);
+    if (out_w <= 0 || out_h <= 0) {
+        SDL_GetWindowSize(screen.window, &out_w, &out_h);
+    }
+
     SDL_Rect console = ConsoleSizeInPixels();
-    SDL_Rect minimum_area = console;
- 
-    int margins = screen.border_size * 2;
-    minimum_area.w += margins;
-    minimum_area.h += margins;
-        
+
     // calculate scale
     // let's assume the monitor is wider than it is tall...
     int scale = 1;
-    while ( minimum_area.h * (scale + 1) <= window.h ) {
+    while (console.w * (scale + 1) <= out_w && console.h * (scale + 1) <= out_h) {
         ++scale;
-    };
-        
+    }
+
     // let the draw scale be updateth
-    SDL_RenderSetScale(screen.renderer, scale, scale);
-    
+    SDL_RenderSetScale(screen.renderer, (float)scale, (float)scale);
+
     // let the render position be updateth so in the middle it be put
-    screen.render_x = (window.w/scale - console.w) / 2;
-    screen.render_y = (window.h/scale - console.h) / 2;
+    screen.render_x = (out_w / scale - console.w) / 2;
+    screen.render_y = (out_h / scale - console.h) / 2;
+#endif
+    SDL_Rect console = ConsoleSizeInPixels();
+    int logical_w = console.w + screen.border_size * 2;
+    int logical_h = console.h + screen.border_size * 2;
+
+    SDL_RenderSetLogicalSize(screen.renderer, logical_w, logical_h);
+
+    screen.render_x = screen.border_size;
+    screen.render_y = screen.border_size;
 }
+
 
 void DOS_SetFullscreen(bool fullscreen)
 {
+    screen.fullscreen = fullscreen;
+#ifndef __EMSCRIPTEN__
     if ( fullscreen ) {
         SDL_SetWindowFullscreen(screen.window, SDL_WINDOW_FULLSCREEN_DESKTOP);
     } else {
         SDL_SetWindowFullscreen(screen.window, 0);
     }
-    
+#endif
     UpdateRenderScaleAndConsolePosition();
 }
+
 
 void DOS_ToggleFullscreen()
 {
