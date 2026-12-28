@@ -1,7 +1,13 @@
 /**
- * @brief TETRIS++ (new_game.exe) engine remake in C99: pieces definitions
+ * @file pieces.h
+ * @brief BLOCKS++ (new_game.exe) engine remake in C99: pieces definitions
  * and related constants and data structures.
- * @details Based on the game by Radoslav Getov, reimplemented by A.L. Voskov.
+ * @copyright The code was written by A.L. Voskov by means of reconstruction
+ * of game logic from the disassembled new_game.exe.
+ *
+ * Distributed under The Unlicense license.
+ *
+ * The original game was developed by Radoslav Getov in 1988.
  */
 #ifndef PIECES_H_
 #define PIECES_H_

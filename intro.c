@@ -1,126 +1,85 @@
+/**
+ * @file intro.c
+ * @brief BLOCKS++ (new_game.exe) engine remake in C99: game intro
+ * and high scores table.
+ * @copyright The code was written by A.L. Voskov by means of reconstruction
+ * of game logic from the disassembled new_game.exe.
+ *
+ * Distributed under The Unlicense license.
+ *
+ * The original game was developed by Radoslav Getov in 1988.
+ */
 #include "intro.h"
 #include "video.h"
 #include "runtime.h"
+#include <stdio.h>
 #include <string.h>
 
-#define LO ch_block_low
-#define UP ch_block_up
-#define BL ch_block_left
-#define BR ch_block_right
-#define XX ch_block
-#define sp ch_space
+#define SCORE_FILE      "blockspp.res"
+#define MAX_SCORES      15
 
-/* =========================================================================
- * Original 15x80 ASCII/CP437 banner from seg_e (data_72 .. data_75)
- * ========================================================================= */
-static const unsigned char intro_banner[15][80] = {
-    {
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-    },
-    {
-        XX, BR, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, XX, XX, XX, XX, XX, XX, XX, XX, sp, sp, sp, XX,
-        XX, XX, XX, XX, XX, sp, sp, sp, XX, XX, XX, XX, XX, XX, XX, XX,
-        sp, sp, sp, XX, XX, XX, XX, XX, LO, sp, sp, sp, sp, UP, XX, XX,
-        UP, sp, sp, sp, sp, LO, XX, XX, XX, XX, LO, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, UP, sp, sp, XX, XX, sp, sp, UP, sp, sp, sp, XX,
-        XX, sp, sp, sp, UP, sp, sp, sp, UP, sp, sp, XX, XX, sp, sp, UP,
-        sp, sp, sp, XX, XX, sp, sp, UP, XX, XX, sp, sp, sp, sp, XX, XX,
-        sp, sp, sp, sp, XX, XX, UP, sp, sp, UP, XX, XX, sp, sp, sp, sp,
-        sp, sp, sp, sp, XX, XX, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp, sp, sp, sp, XX,
-        XX, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp,
-        sp, sp, sp, XX, XX, sp, sp, LO, XX, XX, sp, sp, sp, sp, XX, XX,
-        sp, sp, sp, sp, UP, XX, XX, LO, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, XX, XX, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp, sp, sp, sp, XX,
-        XX, LO, LO, XX, sp, sp, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp,
-        sp, sp, sp, XX, XX, XX, XX, XX, UP, sp, sp, sp, sp, sp, XX, XX,
-        sp, sp, sp, sp, sp, sp, UP, XX, XX, LO, sp, sp, sp, sp, sp, sp,
-        XX, XX, XX, XX, XX, XX, XX, XX, XX, XX, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp, sp, sp, sp, XX,
-        XX, sp, sp, UP, sp, sp, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp,
-        sp, sp, sp, XX, XX, sp, UP, XX, XX, LO, sp, sp, sp, sp, XX, XX,
-        sp, sp, sp, sp, sp, sp, sp, sp, UP, XX, XX, LO, sp, sp, sp, sp,
-        sp, sp, sp, sp, XX, XX, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp, sp, sp, sp, XX,
-        XX, sp, sp, sp, sp, LO, sp, sp, sp, sp, sp, XX, XX, sp, sp, sp,
-        sp, sp, sp, XX, XX, sp, sp, UP, XX, XX, sp, sp, sp, sp, XX, XX,
-        sp, sp, sp, sp, XX, XX, LO, sp, sp, LO, XX, XX, sp, sp, sp, sp,
-        sp, sp, sp, sp, XX, XX, sp, sp, sp, LO, XX, LO, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, LO, XX, XX, LO, sp, sp, sp, sp, sp, XX,
-        XX, XX, XX, XX, XX, XX, sp, sp, sp, sp, LO, XX, XX, LO, sp, sp,
-        sp, sp, LO, XX, XX, LO, sp, sp, XX, XX, LO, sp, sp, LO, XX, XX,
-        LO, sp, sp, sp, sp, UP, XX, XX, XX, XX, UP, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, UP, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp,
-        sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, sp, BL, XX
-    },
-    {
-        XX, BR, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO,
-        LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, LO, BL, XX
-    },
-    {
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP,
-        UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP, UP
-    }
+typedef struct {
+    unsigned char len; ///< Compatibility with Pascal string[15]
+    char name[15];
+    uint16_t score;
+} HighScore;
+
+
+#ifndef ORIGINAL_INTRO
+
+/**
+ * @details Symbols legend:
+ *
+ * - `.` - space (ASCII 0x20)
+ * - `#` - block (UNICODE 0x2588, CP437 0xDB)
+ * - `v` - lower half block (UNICODE 0x2584, CP437 0xDC)
+ * - `^` - upper half block (UNICODE 0x2580, CP437 0xDF)
+ * - `<` - left half block  (UNICODE 0x258C, CP437 0xDD)
+ * - `>` - right half block (UNICODE 0x2590, CP437 0xDE)
+ */
+static unsigned char intro_banner[15][81] = {
+    {"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"},
+    {"#>^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^<#"},
+    {"#>............................................................................<#"},
+    {"#>............................................................................<#"},
+    {"#>..#####v....^##^......v####v.....v###v....##...v##...v####v.................<#"},
+    {"#>..##..^##....##......##^..^##...##^.^##...##..v##^..##^..^##......##........<#"},
+    {"#>..##..v#^....##......##....##...##........##.v##^...^##v..........##........<#"},
+    {"#>..#####v.....##......##....##...##........#####^.....^##v.....##########....<#"},
+    {"#>..##..^##....##......##....##...##........##.^##v......^##v.......##........<#"},
+    {"#>..##..v##....##...v..##v..v##...##v.v##...##..^##v..##v..v##......##...v#v..<#"},
+    {"#>..#####^....v######...^####^.....^###^....##v..v##...^####^.............^...<#"},
+    {"#>............................................................................<#"},
+    {"#>............................................................................<#"},
+    {"#>vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv<#"},
+    {"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"""}
 };
 
+#else
+
+/**
+ * @brief An original banner taken from `new_game.exe`, it is disabled by default
+ * to avoid any confusion with TETRIS(R) brand. Saved only for historical/reference
+ * purposes.
+ */
+static unsigned char intro_banner[15][81] = {
+    {"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"},
+    {"#>^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^<#"},
+    {"#>............................................................................<#"},
+    {"#>............................................................................<#"},
+    {"#>..########...######...########...#####v....^##^....v####v...................<#"},
+    {"#>..^..##..^...##...^...^..##..^...##..^##....##....##^..^##........##........<#"},
+    {"#>.....##......##..........##......##..v##....##....^##v............##........<#"},
+    {"#>.....##......##vv#.......##......#####^.....##......^##v......##########....<#"},
+    {"#>.....##......##..^.......##......##.^##v....##........^##v........##........<#"},
+    {"#>.....##......##....v.....##......##..^##....##....##v..v##........##...v#v..<#"},
+    {"#>....v##v.....#######....v##v....v##v..##v..v##v....^####^...............^...<#"},
+    {"#>............................................................................<#"},
+    {"#>............................................................................<#"},
+    {"#>vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv<#"},
+    {"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"}
+};
+#endif
 
 
 /* CP866 string "Работать надо!" from seg_a (data_44e) */
@@ -130,18 +89,26 @@ static const unsigned char rabotat_nado[15] = {
 };
 
 
-
-void show_high_scores_title(int x, int y)
+static inline unsigned char sym_to_glyph(unsigned char sym)
 {
-    unsigned char line[] = "|   TETRIS++   HIGH   SCORES    |";
-    size_t len = strlen((char *) line);
-    line[0] = XX; line[len - 1] = XX;
-    video_textcolor(0x0B);
-    video_print_at(x, y + 1, (char *) line);
-    for (size_t i = 1; i < len - 1; i++) { line[i] = UP; }
-    video_print_at(x, y, (char *) line);
-    for (size_t i = 1; i < len - 1; i++) { line[i] = LO; }
-    video_print_at(x, y + 2, (char *) line);
+    switch (sym) {
+    case '#': return ch_block;
+    case 'v': return ch_block_low;
+    case '^': return ch_block_up;
+    case '<': return ch_block_left;
+    case '>': return ch_block_right;
+    case '.': default: return ' ';
+    }
+}
+
+
+static void decode_intro_banner(void)
+{
+    for (int y = 0; y < 15; y++) {
+        for (int x = 0; x < 80; x++) {
+            intro_banner[y][x] = sym_to_glyph(intro_banner[y][x]);
+        }
+    }
 }
 
 /**
@@ -187,15 +154,16 @@ static void show_static_intro_screen(void)
     video_refresh();
 }
 
-/* =========================================================================
- * Exact intro animation (sub_33) + separate level selection screen (loc_103)
- * ========================================================================= */
+/**
+ * @brief Show the intro screen with the animated logo and static elements.
+ */
 void show_intro_screen(void)
 {
     int iter = 0;
     int sweep_col;
     KeyCode key;
 
+    decode_intro_banner();
     show_static_intro_screen();
 
     // High-speed twinkling loop
@@ -218,13 +186,13 @@ void show_intro_screen(void)
 
         if (ch == ' ') {
             active = 0;
-        } else if (ch == XX) {
-            const unsigned char half_ch = (tp_random(1000) & 1) ? LO : UP;
+        } else if (ch == ch_block) {
+            const unsigned char half_ch = (tp_random(1000) & 1) ? ch_block_low : ch_block_up;
             const unsigned char fg = (unsigned char)(tp_random(6) + 9);
             const unsigned char bg = (unsigned char)(tp_random(6) + 1);
             const unsigned char attr = (unsigned char)((bg << 4) | fg);
             video_put_cell(rx, ry, half_ch, attr);
-        } else if (ch == UP || ch == LO) {
+        } else if (ch == ch_block_up || ch == ch_block_low) {
             unsigned char fg;
             do {
                 fg = (unsigned char)(tp_random(15) + 1);
@@ -249,9 +217,185 @@ void show_intro_screen(void)
     clear_key_buffer();
 }
 
-#undef LO
-#undef UP
-#undef BL
-#undef BR
-#undef XX
-#undef sp
+
+////////////////////////////////////////////
+///// High scores table implementation /////
+////////////////////////////////////////////
+
+static void show_high_scores_title(int x, int y)
+{
+    unsigned char line[] = "|   " GAME_TITLE "   HIGH   SCORES    |";
+    size_t len = strlen((char *) line);
+    line[0] = ch_block; line[len - 1] = ch_block;
+    video_textcolor(0x0B);
+    video_print_at(x, y + 1, (char *) line);
+    for (size_t i = 1; i < len - 1; i++) { line[i] = ch_block_up; }
+    video_print_at(x, y, (char *) line);
+    for (size_t i = 1; i < len - 1; i++) { line[i] = ch_block_low; }
+    video_print_at(x, y + 2, (char *) line);
+}
+
+
+static void show_high_scores_table(const HighScore *table, unsigned short final_score, int count, int pos)
+{
+    video_hide_cursor();
+    video_textbackground(0);
+    video_clrscr();
+    show_high_scores_title(2, 1);
+
+    for (int i = 0; i < count; i++) {
+        char line[64];
+        char disp_name[16];
+        unsigned char color = (i == 0) ? 0x0E : 0x0F;
+        if (i == pos) color |= 0x80;
+
+        memcpy(disp_name, table[i].name, 15);
+        disp_name[15] = '\0';
+
+        video_textcolor(color);
+        sprintf(line, "%2d     %-15s %6d", i + 1, disp_name, table[i].score);
+        video_print_at(3, 5 + i, line);
+    }
+
+    {
+        char line[64];
+        video_textcolor(0x0D);
+        video_print_at(7, 6 + count, "Your score : ");
+        sprintf(line, "%u", final_score);
+        video_textcolor(0x8D);
+        video_print_at(7 + 13, 6 + count, line);
+    }
+
+    video_textcolor(0x09);
+    video_print_at(7, 8 + count, "Press 'ESC' to exit or");
+    video_print_at(5, 9 + count, "any key for another game : ");
+    video_show_cursor();
+}
+
+/**
+ * @brief Load high scores entry from file. It intentionally reads
+ * field separately to be independent on the structure field alignment
+ * on different compilers and endianness of CPUs.
+ */
+static int load_high_scores_entry(FILE *f, HighScore *table, size_t idx)
+{
+    size_t count = 0;
+    uint8_t score_lo = 0, score_hi = 0;
+    count += fread(&table[idx].len, sizeof(unsigned char), 1, f);
+    count += fread(&table[idx].name, sizeof(char), 15, f);
+    count += fread(&score_lo, sizeof(uint8_t), 1, f);
+    count += fread(&score_hi, sizeof(uint8_t), 1, f);
+    table[idx].score = (uint16_t) (((uint16_t) score_hi << 8) | score_lo);
+    int is_ok = (count == 1 + 15 + 2);
+    if (is_ok) {
+        for (int i = table[idx].len; i < 15; i++) {
+            table[idx].name[i] = ' ';
+        }
+    }
+    return is_ok;
+}
+
+
+static int load_high_scores_table(HighScore *table)
+{
+    int count = 0;
+    FILE *f = fopen(SCORE_FILE, "rb");
+    memset(table, 0, sizeof(HighScore) * (MAX_SCORES + 1));
+    if (f != NULL) {
+        for (size_t i = 0; i < MAX_SCORES; i++) {
+            if (load_high_scores_entry(f, table, i)) {
+                count++;
+            } else {
+                break;
+            }
+        }
+        fclose(f);
+    }
+    return count;
+}
+
+
+static void save_high_scores_entry(FILE *f, const HighScore *table, size_t idx)
+{
+    const uint8_t score_hi = (uint8_t) ((table[idx].score >> 8) & 0xFFU);
+    const uint8_t score_lo = (uint8_t)  (table[idx].score & 0xFFU);
+    fwrite(&table[idx].len, sizeof(unsigned char), 1, f);
+    fwrite(&table[idx].name, sizeof(char), 15, f);
+    fwrite(&score_lo, sizeof(uint8_t), 1, f);
+    fwrite(&score_hi, sizeof(uint8_t), 1, f);
+}
+
+
+static void save_high_scores_table(const HighScore *table, int count)
+{
+    FILE *f = fopen(SCORE_FILE, "wb");
+    if (f != NULL) {
+        for (int i = 0; i < count; i++) {
+            save_high_scores_entry(f, table, i);
+        }
+        fclose(f);
+    }
+}
+
+/**
+ * @brief Implementation of high scores table: load, show, add, save.
+ */
+void handle_high_scores(unsigned short final_score)
+{
+    HighScore table[MAX_SCORES + 1];
+    int i, pos = -1;
+    char name_buf[32];
+    char clean_name[16];
+    int count = load_high_scores_table(table);
+
+    if (count < MAX_SCORES || final_score > (unsigned short)table[count - 1].score) {
+        video_textcolor(0x0A);
+        video_print_at(1, 25, "Enter your name : ");
+        video_show_cursor();
+        video_gotoxy(19, 25);
+        video_refresh();
+
+        if (tp_get_string(name_buf, sizeof(name_buf)) != NULL) {
+            char *p = name_buf;
+            name_buf[strcspn(name_buf, "\r\n")] = '\0';
+            while (*p == ' ') p++;
+
+            if (*p != '\0') {
+                memset(clean_name, ' ', 15);
+                clean_name[15] = '\0';
+                for (i = 0; i < 15 && p[i] != '\0'; i++) {
+                    clean_name[i] = p[i];
+                }
+
+                for (i = 0; i < count; i++) {
+                    if (strncmp(table[i].name, clean_name, 15) == 0) {
+                        if ((short)final_score > table[i].score) {
+                            memmove(&table[i], &table[i + 1], (count - i - 1) * sizeof(HighScore));
+                            count--;
+                        } else {
+                            goto show_table;
+                        }
+                        break;
+                    }
+                }
+
+                pos = count;
+                while (pos > 0 && table[pos - 1].score < (short)final_score) {
+                    if (pos < MAX_SCORES) table[pos] = table[pos - 1];
+                    pos--;
+                }
+                if (pos < MAX_SCORES) {
+                    table[pos].len = 15;
+                    memcpy(table[pos].name, clean_name, 15);
+                    table[pos].score = (short)final_score;
+                    if (count < MAX_SCORES) count++;
+                }
+                save_high_scores_table(table, count);
+            }
+        }
+        clear_key_buffer();
+    }
+
+show_table:
+    show_high_scores_table(table, final_score, count, pos);
+}

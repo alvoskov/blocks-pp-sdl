@@ -1,3 +1,11 @@
+/**
+ * @file video.c
+ * @brief Cross-platform compatibility layer that implements or emulates the
+ * classic 80x50 and 80x25 text modes.
+ * @copyright Developed by A.L. Voskov.
+ *
+ * Distributed under The Unlicense license.
+ */
 #include "video.h"
 #include "runtime.h"
 #include "fonts.h"

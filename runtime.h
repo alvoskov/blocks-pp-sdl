@@ -1,6 +1,10 @@
 /**
+ * @file runtime.h
  * @brief Cross-platform implementations of timers and pseudorandom
  * number generators.
+ * @copyright Developed by A.L. Voskov.
+ *
+ * Distributed under The Unlicense license.
  */
 #ifndef RUNTIME_H_
 #define RUNTIME_H_

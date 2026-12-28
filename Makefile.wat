@@ -1,14 +1,14 @@
 # ============================================================================
-# Build TETRIS++ as a real mode application using Open Watcom
+# Build BLOCKS++ as a real mode application using Open Watcom
 # ============================================================================
 
 CC      = wcc
 LINK    = wcl
 LIBTOOL = wlib
 BUILD   = build\dos
-TARGET  = tetrispp.exe
+TARGET  = blockspp.exe
 
-GAME_OBJS = $(BUILD)\tetrispp.obj $(BUILD)\fonts.obj $(BUILD)\intro.obj &
+GAME_OBJS = $(BUILD)\blockspp.obj $(BUILD)\fonts.obj $(BUILD)\intro.obj &
             $(BUILD)\pieces.obj $(BUILD)\runtime.obj $(BUILD)\video.obj
 
 CFLAGS     = -bt=dos -za99 -ml -q -s -oxet -I$(%WATCOM)\h

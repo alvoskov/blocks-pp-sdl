@@ -1,6 +1,12 @@
 /**
- * @brief TETRIS++ (new_game.exe) engine remake in C99: engine core.
- * @details Based on the game by Radoslav Getov, reimplemented by A.L. Voskov.
+ * @brief BLOCKS++ (new_game.exe) engine remake in C99: engine core.
+ * @details Implementation of game engine core.
+ * @copyright The code was written by A.L. Voskov by means of reconstruction
+ * of game logic from the disassembled new_game.exe.
+ *
+ * Distributed under The Unlicense license.
+ *
+ * The original game was developed by Radoslav Getov in 1988.
  */
 #include "runtime.h"
 #include "video.h"
@@ -19,19 +25,11 @@
 #define FIELD_H         22
 #define BUF_W           14
 #define BUF_H           24
-#define MAX_SCORES      15
-#define SCORE_FILE      "TETRIS++.RES"
 
 typedef struct {
     unsigned char ch;
     unsigned char attr;
 } Cell;
-
-typedef struct {
-    unsigned char len; ///< Compatibility with Pascal string[15]
-    char name[15];
-    uint16_t score;
-} HighScore;
 
 typedef enum {
     CMD_UNKNOWN      = 0,
@@ -382,7 +380,11 @@ static void select_game_level(void)
         video_textattr(0x0F);
         video_clrscr();
         video_textcolor(0x0F);
+#ifndef ORIGINAL_INTRO
+        video_print_at(1, 2, "------------  BLOCKS ++  ------------");
+#else
         video_print_at(1, 2, "------------  TETRIS ++  ------------");
+#endif
         video_print_at(1, 6, "Enter game level (1..9) [5]: ");
         video_show_cursor();
         video_gotoxy(30, 6);
@@ -535,174 +537,6 @@ game_over:
     clear_key_buffer();
 }
 
-////////////////////////////////////////////
-///// High scores table implementation /////
-////////////////////////////////////////////
-
-static void show_high_scores_table(const HighScore *table, unsigned short final_score, int count, int pos)
-{
-    video_hide_cursor();
-    video_textbackground(0);
-    video_clrscr();
-    show_high_scores_title(2, 1);
-
-    for (int i = 0; i < count; i++) {
-        char line[64];
-        char disp_name[16];
-        unsigned char color = (i == 0) ? 0x0E : 0x0F;
-        if (i == pos) color |= 0x80;
-
-        memcpy(disp_name, table[i].name, 15);
-        disp_name[15] = '\0';
-
-        video_textcolor(color);
-        sprintf(line, "%2d     %-15s %6d", i + 1, disp_name, table[i].score);
-        video_print_at(3, 5 + i, line);
-    }
-
-    {
-        char line[64];
-        video_textcolor(0x0D);
-        video_print_at(7, 6 + count, "Your score : ");
-        sprintf(line, "%u", final_score);
-        video_textcolor(0x8D);
-        video_print_at(7 + 13, 6 + count, line);
-    }
-
-    video_textcolor(0x09);
-    video_print_at(7, 8 + count, "Press 'ESC' to exit or");
-    video_print_at(5, 9 + count, "any key for another game : ");
-    video_show_cursor();
-}
-
-/**
- * @brief Load high scores entry from file. It intentionally reads
- * field separately to be independent on the structure field alignment
- * on different compilers and endianness of CPUs.
- */
-static int load_high_scores_entry(FILE *f, HighScore *table, size_t idx)
-{
-    size_t count = 0;
-    uint8_t score_lo = 0, score_hi = 0;
-    count += fread(&table[idx].len, sizeof(unsigned char), 1, f);
-    count += fread(&table[idx].name, sizeof(char), 15, f);
-    count += fread(&score_lo, sizeof(uint8_t), 1, f);
-    count += fread(&score_hi, sizeof(uint8_t), 1, f);
-    table[idx].score = (uint16_t) (((uint16_t) score_hi << 8) | score_lo);
-    int is_ok = (count == 1 + 15 + 2);
-    if (is_ok) {
-        for (int i = table[idx].len; i < 15; i++) {
-            table[idx].name[i] = ' ';
-        }
-    }
-    return is_ok;
-}
-
-
-static int load_high_scores_table(HighScore *table)
-{
-    int count = 0;
-    FILE *f = fopen(SCORE_FILE, "rb");
-    memset(table, 0, sizeof(HighScore) * (MAX_SCORES + 1));
-    if (f != NULL) {
-        for (size_t i = 0; i < MAX_SCORES; i++) {
-            if (load_high_scores_entry(f, table, i)) {
-                count++;
-            } else {
-                break;
-            }
-        }
-        fclose(f);
-    }
-    return count;
-}
-
-
-static void save_high_scores_entry(FILE *f, const HighScore *table, size_t idx)
-{
-    const uint8_t score_hi = (uint8_t) ((table[idx].score >> 8) & 0xFFU);
-    const uint8_t score_lo = (uint8_t)  (table[idx].score & 0xFFU);
-    fwrite(&table[idx].len, sizeof(unsigned char), 1, f);
-    fwrite(&table[idx].name, sizeof(char), 15, f);
-    fwrite(&score_lo, sizeof(uint8_t), 1, f);
-    fwrite(&score_hi, sizeof(uint8_t), 1, f);
-}
-
-
-static void save_high_scores_table(const HighScore *table, int count)
-{
-    FILE *f = fopen(SCORE_FILE, "wb");
-    if (f != NULL) {
-        for (int i = 0; i < count; i++) {
-            save_high_scores_entry(f, table, i);
-        }
-        fclose(f);
-    }
-}
-
-/**
- * @brief Implementation of high scores table: load, show, add, save.
- */
-static void handle_high_scores(unsigned short final_score)
-{
-    HighScore table[MAX_SCORES + 1];
-    int i, pos = -1;
-    char name_buf[32];
-    char clean_name[16];
-    int count = load_high_scores_table(table);
-
-    if (count < MAX_SCORES || final_score > (unsigned short)table[count - 1].score) {
-        video_textcolor(0x0A);
-        video_print_at(1, 25, "Enter your name : ");
-        video_show_cursor();
-        video_gotoxy(19, 25);
-        video_refresh();
-
-        if (tp_get_string(name_buf, sizeof(name_buf)) != NULL) {
-            char *p = name_buf;
-            name_buf[strcspn(name_buf, "\r\n")] = '\0';
-            while (*p == ' ') p++;
-
-            if (*p != '\0') {
-                memset(clean_name, ' ', 15);
-                clean_name[15] = '\0';
-                for (i = 0; i < 15 && p[i] != '\0'; i++) {
-                    clean_name[i] = p[i];
-                }
-
-                for (i = 0; i < count; i++) {
-                    if (strncmp(table[i].name, clean_name, 15) == 0) {
-                        if ((short)final_score > table[i].score) {
-                            memmove(&table[i], &table[i + 1], (count - i - 1) * sizeof(HighScore));
-                            count--;
-                        } else {
-                            goto show_table;
-                        }
-                        break;
-                    }
-                }
-
-                pos = count;
-                while (pos > 0 && table[pos - 1].score < (short)final_score) {
-                    if (pos < MAX_SCORES) table[pos] = table[pos - 1];
-                    pos--;
-                }
-                if (pos < MAX_SCORES) {
-                    table[pos].len = 15;
-                    memcpy(table[pos].name, clean_name, 15);
-                    table[pos].score = (short)final_score;
-                    if (count < MAX_SCORES) count++;
-                }
-                save_high_scores_table(table, count);
-            }
-        }
-        clear_key_buffer();
-    }
-
-show_table:
-    show_high_scores_table(table, final_score, count, pos);
-}
-
 
 static int ask_play_again(void)
 {
@@ -723,7 +557,7 @@ static int ask_play_again(void)
 int main(int argc, char **argv)
 {
     VideoOptions vopts = {
-        .title = "TETRIS++",
+        .title = "BLOCKS++",
         .mode = MODE_CO80,
         .full_screen = true,
         .scale = 2
