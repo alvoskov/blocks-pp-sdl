@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p dist
           emcc -O2 -Wall -Wextra \
-            fonts.c intro.c pieces.c runtime.c tetrispp.c video.c \
+            blockspp.c fonts.c intro.c pieces.c runtime.c video.c \
             textmode/color.c textmode/console.c textmode/font.c \
             textmode/screen.c textmode/sound.c textmode/text.c \
             -sUSE_SDL=2 \
