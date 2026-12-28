@@ -49,10 +49,15 @@ static Xoroshiro48w16PPPState prng_state = {{0xABCD, 0, 0}};
 
 void tp_randomize(void)
 {
-    uint32_t s = (uint32_t) time(NULL);
-    prng_state.s[0] = (uint16_t) 0xABCD;
+    const uint64_t s = (uint64_t) time(NULL) ^ (uint64_t) tp_timer_ms();
+    prng_state.s[0] = (uint16_t) (s >> 32);
     prng_state.s[1] = (uint16_t) (s >> 16);
     prng_state.s[2] = (uint16_t) s;
+    if (prng_state.s[0] == 0 && prng_state.s[1] == 0 && prng_state.s[2] == 0) {
+        prng_state.s[0] = 0x1234;
+        prng_state.s[1] = 0x5678;
+        prng_state.s[2] = 0xABCD;
+    }
     for (int i = 0; i < 16; i++) {
         (void) Xoroshiro48w16PPPState_get_bits(&prng_state);
     }
